@@ -1,0 +1,56 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: proxy/package-lock.json }
+      - run: npm ci
+        working-directory: proxy
+      - run: npm test
+        working-directory: proxy
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+        working-directory: web
+      - run: npx tsc -b --noEmit
+        working-directory: web
+      - run: npm run lint
+        working-directory: web
+      - run: npm test -- --run
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: infra/package-lock.json }
+      - run: npm ci
+        working-directory: infra
+      - run: npm test
+        working-directory: infra
+      # synth needs web/dist; a stub is enough to validate templates
+      - run: mkdir -p web/dist && echo stub > web/dist/index.html
+      - run: npx cdk synth --all --quiet
+        working-directory: infra
+        env: { CDK_DEFAULT_ACCOUNT: "111111111111", CDK_DEFAULT_REGION: "us-east-1" }
+
+# Recorded deviation from upstream conventions: web is gated by tsc -b +
+# oxlint + vitest + build (create-vite now ships oxlint, not eslint); infra by
+# jest assertion tests + synth (assertion tests replace "jest snapshot"
+# deliberately — they express intent, snapshots churn). No lint on infra: the
+# CDK code is small and tsc-strict-gated.

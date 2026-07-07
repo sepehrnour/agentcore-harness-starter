@@ -1,0 +1,10 @@
+# node
+node_modules/
+coverage/
+dist/
+# cdk
+infra/cdk.out/
+# misc
+.env
+.env.*
+!.env.example
