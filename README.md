@@ -40,7 +40,7 @@ gives you:
   a state machine if your hackathon project needs one.
 - **An export-to-Strands escape hatch** — if you outgrow the config-first
   model, you can graduate to a code-first agent without starting over (see
-  `docs/adr/0008-strands-over-harness.md`).
+  `docs/DECISIONS.md` §1).
 - **No separate charge for the harness itself** — you pay for the
   underlying Bedrock/Runtime/Memory consumption, not an extra "harness" line
   item.
@@ -309,13 +309,13 @@ the UI.
 
 ## Further reading
 
-- `docs/adr/0001-no-appsync.md` — why streaming is plain SSE, not a pub/sub
-  fan-out layer, and the upgrade path if that changes.
-- `docs/adr/0004-streaming-proxy.md` — why a Lambda Function URL proxy sits
-  between the browser and AgentCore's data plane, and the session-scoping
-  invariant it enforces.
-- `docs/adr/0008-strands-over-harness.md` — the tradeoffs between a
-  config-first Harness and a code-first Strands agent (this kit took the
-  Harness fork of that decision).
+- `docs/DECISIONS.md` — this starter's four architecture decisions (managed
+  harness over code-first agent, direct SSE streaming over AppSync, no auth
+  by design, default managed memory with no tools) with the reasoning and
+  revisit triggers for each.
+- The parent template repo (`agentcore-template`) — the production-shaped
+  variant this kit was carved from: full ADRs, the code-first Strands agent
+  path, Cognito auth, Gateway with sample MCP tools, and customer-owned
+  Memory — all lift-ready patterns for growing past this starter.
 - `AGENTS.md` — dense, fact-checked context for coding agents extending
   this kit (hard-won facts, file map, extension recipes).
