@@ -275,6 +275,30 @@ field to pass one through (today it deliberately only forwards
 `harnessArn` / `runtimeSessionId` / `messages` — see the trust-boundary
 comment there).
 
+## Coming from AppSync + DynamoDB (Strands-on-Lambda)?
+
+A common existing shape is Strands running in Lambda resolvers behind
+AppSync, with DynamoDB storage. The harness overlaps with parts of that
+architecture but not all of it — the overlap is clearest viewed as jobs
+rather than services:
+
+| Job | How it relates to the harness |
+| --- | --- |
+| Agent loop (Strands in Lambda) | This is the job the harness performs: the loop is configuration, sessions are stateful microVMs, and there is no Lambda duration ceiling or dependency-heavy cold start. Internally it runs Strands, and an export-to-Strands escape hatch exists. |
+| Streaming to the requester (publish-chunks-as-AppSync-mutations) | That pattern exists because Lambda cannot stream a response through AppSync. `InvokeHarness` streams natively, so the workaround's original motivation no longer applies. A relay that calls `InvokeHarness` and republishes chunks to an existing subscription channel is ~100 lines — the event translation in `proxy/src/harness.mjs` is that logic — and leaves AppSync clients unchanged. |
+| Multi-device live sync + hydration | Outside the harness's scope: `InvokeHarness` streams to the single caller connection. Fan-out to other devices and hydration-on-open remain pub/sub and query jobs, which is what AppSync subscriptions and resolvers are built for. |
+| App-domain storage (users, entitlements, conversation lists) | Outside AgentCore's scope entirely — this remains a database job (DynamoDB or otherwise). |
+| Conversation transcripts | Two stores with different purposes can coexist: the harness's managed memory serves the *agent* (context, summaries across sessions) and is not shaped like an app read-model (no GSIs, no flexible queries); a display transcript written by the relay serves the *application*. Systems that treat these as separate roles avoid reconciliation problems. |
+
+Related characteristics worth knowing about: a `runtimeSessionId` maps to
+one stateful microVM, so concurrent turns from multiple devices into the
+same session interleave unless something serializes them; `runtimeUserId`
+flows through for memory scoping, while per-user *credential* scoping
+(Identity token-vault on-behalf-of) is only available on the inbound-JWT
+invocation path, not SigV4; and harness sessions bill microVM time with a
+configurable idle lifecycle — a different cost model from per-invoke
+Lambda.
+
 ## Local dev
 
 The managed loop runs in AWS — there is no local harness to run. The only

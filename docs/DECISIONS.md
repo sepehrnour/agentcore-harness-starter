@@ -34,7 +34,11 @@ place for multi-device fan-out — recipe thinking for that upgrade lives in
 the parent template's ADR 0001.
 
 **Revisit when:** Multiple devices or observers must watch the same turn
-live.
+live. The README's "Coming from AppSync + DynamoDB?" section describes how
+the harness relates to an existing AppSync/DynamoDB architecture: fan-out
+and hydration remain AppSync-shaped jobs, app-domain storage remains a
+database job, and the harness's managed memory is the agent's context
+store rather than an application read-model.
 
 ## 3. No auth, by design
 
